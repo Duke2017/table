@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Common.xml">
+    <edmx:Include Namespace="com.sap.vocabularies.Common.v1" Alias="Common"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/UI.xml">
+    <edmx:Include Namespace="com.sap.vocabularies.UI.v1" Alias="UI"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Measures.V1.xml">
+    <edmx:Include Namespace="Org.OData.Measures.V1" Alias="Measures"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Capabilities.V1.xml">
+    <edmx:Include Namespace="Org.OData.Capabilities.V1" Alias="Capabilities"/>
+  </edmx:Reference>
+
+  <edmx:DataServices>
+    <Schema Namespace="com.poc.product" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+
+      <EntityType Name="Product">
+        <Key>
+          <PropertyRef Name="ProductID"/>
+        </Key>
+        <Property Name="ProductID" Type="Edm.String" Nullable="false" MaxLength="10"/>
+        <Property Name="Name" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Category" Type="Edm.String" MaxLength="40"/>
+        <Property Name="Supplier" Type="Edm.String" MaxLength="80"/>
+        <Property Name="Price" Type="Edm.Decimal" Precision="10" Scale="2"/>
+        <Property Name="CurrencyCode" Type="Edm.String" MaxLength="3"/>
+        <Property Name="StockQuantity" Type="Edm.Int32"/>
+        <Property Name="Availability" Type="Edm.Boolean"/>
+        <Property Name="ReleaseDate" Type="Edm.Date"/>
+      </EntityType>
+
+      <EntityContainer Name="Container">
+        <EntitySet Name="Products" EntityType="com.poc.product.Product"/>
+      </EntityContainer>
+
+      <!-- ==== Annotations driving the table: columns, filters, labels ==== -->
+
+      <Annotations Target="com.poc.product.Product">
+
+        <Annotation Term="UI.HeaderInfo">
+          <Record Type="UI.HeaderInfoType">
+            <PropertyValue Property="TypeName" String="Product"/>
+            <PropertyValue Property="TypeNamePlural" String="Products"/>
+            <PropertyValue Property="Title">
+              <Record Type="UI.DataField">
+                <PropertyValue Property="Value" Path="Name"/>
+              </Record>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+
+        <!-- Drives the FilterBar's filter fields -->
+        <Annotation Term="UI.SelectionFields">
+          <Collection>
+            <PropertyPath>Category</PropertyPath>
+            <PropertyPath>Supplier</PropertyPath>
+            <PropertyPath>Availability</PropertyPath>
+          </Collection>
+        </Annotation>
+
+        <!-- Drives the Table's columns (order + which fields are shown) -->
+        <Annotation Term="UI.LineItem">
+          <Collection>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="ProductID"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="Name"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="Category"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="Supplier"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="Price"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="StockQuantity"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="Availability"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="ReleaseDate"/>
+            </Record>
+          </Collection>
+        </Annotation>
+
+      </Annotations>
+
+      <Annotations Target="com.poc.product.Product/ProductID">
+        <Annotation Term="Common.Label" String="Product ID"/>
+      </Annotations>
+      <Annotations Target="com.poc.product.Product/Name">
+        <Annotation Term="Common.Label" String="Product Name"/>
+      </Annotations>
+      <Annotations Target="com.poc.product.Product/Category">
+        <Annotation Term="Common.Label" String="Category"/>
+      </Annotations>
+      <Annotations Target="com.poc.product.Product/Supplier">
+        <Annotation Term="Common.Label" String="Supplier"/>
+      </Annotations>
+      <Annotations Target="com.poc.product.Product/Price">
+        <Annotation Term="Common.Label" String="Price"/>
+        <Annotation Term="Measures.ISOCurrency" Path="CurrencyCode"/>
+      </Annotations>
+      <Annotations Target="com.poc.product.Product/CurrencyCode">
+        <Annotation Term="Common.Label" String="Currency"/>
+      </Annotations>
+      <Annotations Target="com.poc.product.Product/StockQuantity">
+        <Annotation Term="Common.Label" String="Stock Qty"/>
+      </Annotations>
+      <Annotations Target="com.poc.product.Product/Availability">
+        <Annotation Term="Common.Label" String="Available"/>
+      </Annotations>
+      <Annotations Target="com.poc.product.Product/ReleaseDate">
+        <Annotation Term="Common.Label" String="Release Date"/>
+      </Annotations>
+
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>

@@ -1,0 +1,7 @@
+{
+  "name": "mockserver-v4",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local UI5 Tooling server middleware that mocks the OData V4 Products service for the annotation-driven table PoC.",
+  "main": "index.js"
+}

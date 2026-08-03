@@ -1,0 +1,7 @@
+specVersion: "3.0"
+kind: extension
+type: server-middleware
+metadata:
+  name: mockserver-v4
+middleware:
+  path: index.js

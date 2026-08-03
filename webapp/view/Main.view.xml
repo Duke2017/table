@@ -1,0 +1,48 @@
+<mvc:View
+	controllerName="poc.annotationtable.controller.Main"
+	displayBlock="true"
+	xmlns:mvc="sap.ui.core.mvc"
+	xmlns="sap.m"
+	xmlns:mdc="sap.ui.mdc"
+	xmlns:mdcTable="sap.ui.mdc.table"
+>
+	<App id="app">
+		<Page id="page" title="{i18n>appTitle}" showHeader="true">
+			<content>
+
+				<!-- Filter fields come from the UI.SelectionFields annotation on the Product entity type,
+				     read at runtime by our custom ProductsFilterBarDelegate. -->
+				<mdc:FilterBar
+					id="productsFilterBar"
+					delegate="{name: 'poc/annotationtable/delegate/ProductsFilterBarDelegate', payload: {collectionPath: '/Products'}}"
+					liveMode="false"
+					showAdaptFiltersButton="false"
+					search=".onSearch"
+					class="sapUiSmallMarginBegin"
+				/>
+
+				<!-- Columns come from the UI.LineItem annotation on the Product entity type, read at
+				     runtime by our custom ProductsTableDelegate. Inner table is explicitly a Grid Table
+				     (sap.ui.mdc.table.GridTableType, which renders sap.ui.table.Table) - declared here
+				     directly, not via a Fiori Elements extension. -->
+				<mdc:Table
+					id="productsTable"
+					delegate="{name: 'poc/annotationtable/delegate/ProductsTableDelegate', payload: {collectionPath: '/Products'}}"
+					filter="productsFilterBar"
+					header="{i18n>tableHeader}"
+					headerVisible="true"
+					autoBindOnInit="true"
+					threshold="100"
+					selectionMode="Multi"
+					showRowCount="true"
+					p13nMode="Column,Sort"
+				>
+					<mdc:type>
+						<mdcTable:GridTableType selectionLimit="200"/>
+					</mdc:type>
+				</mdc:Table>
+
+			</content>
+		</Page>
+	</App>
+</mvc:View>

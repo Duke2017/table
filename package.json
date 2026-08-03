@@ -1,0 +1,14 @@
+{
+  "name": "poc-annotation-table",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PoC: annotation-driven custom table (SAPUI5, OData V4, sap.ui.mdc, mockserver)",
+  "scripts": {
+    "start": "ui5 serve -o index.html",
+    "start-noopen": "ui5 serve"
+  },
+  "devDependencies": {
+    "@ui5/cli": "^3.10.0",
+    "mockserver-v4": "file:./middleware/mockserver-v4"
+  }
+}

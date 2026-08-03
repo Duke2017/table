@@ -1,0 +1,22 @@
+[
+  { "ProductID": "P-1001", "Name": "Wireless Mouse", "Category": "Accessories", "Supplier": "Logitech", "Price": "24.99", "CurrencyCode": "EUR", "StockQuantity": 340, "Availability": true, "ReleaseDate": "2022-03-15" },
+  { "ProductID": "P-1002", "Name": "Mechanical Keyboard", "Category": "Accessories", "Supplier": "Logitech", "Price": "89.50", "CurrencyCode": "EUR", "StockQuantity": 120, "Availability": true, "ReleaseDate": "2021-11-02" },
+  { "ProductID": "P-1003", "Name": "27-inch 4K Monitor", "Category": "Displays", "Supplier": "Dell", "Price": "329.00", "CurrencyCode": "EUR", "StockQuantity": 45, "Availability": true, "ReleaseDate": "2023-01-20" },
+  { "ProductID": "P-1004", "Name": "USB-C Docking Station", "Category": "Accessories", "Supplier": "Dell", "Price": "159.90", "CurrencyCode": "EUR", "StockQuantity": 78, "Availability": true, "ReleaseDate": "2022-07-09" },
+  { "ProductID": "P-1005", "Name": "Laptop Stand", "Category": "Accessories", "Supplier": "Generic", "Price": "19.90", "CurrencyCode": "EUR", "StockQuantity": 500, "Availability": true, "ReleaseDate": "2020-05-11" },
+  { "ProductID": "P-1006", "Name": "Business Laptop 14\"", "Category": "Computers", "Supplier": "Lenovo", "Price": "1099.00", "CurrencyCode": "EUR", "StockQuantity": 32, "Availability": true, "ReleaseDate": "2023-09-01" },
+  { "ProductID": "P-1007", "Name": "Business Laptop 15\"", "Category": "Computers", "Supplier": "Lenovo", "Price": "1249.00", "CurrencyCode": "EUR", "StockQuantity": 21, "Availability": false, "ReleaseDate": "2023-09-01" },
+  { "ProductID": "P-1008", "Name": "Noise Cancelling Headset", "Category": "Audio", "Supplier": "Sony", "Price": "199.00", "CurrencyCode": "EUR", "StockQuantity": 65, "Availability": true, "ReleaseDate": "2022-02-14" },
+  { "ProductID": "P-1009", "Name": "Conference Speakerphone", "Category": "Audio", "Supplier": "Jabra", "Price": "279.00", "CurrencyCode": "EUR", "StockQuantity": 18, "Availability": true, "ReleaseDate": "2021-06-30" },
+  { "ProductID": "P-1010", "Name": "1080p Webcam", "Category": "Accessories", "Supplier": "Logitech", "Price": "59.00", "CurrencyCode": "EUR", "StockQuantity": 210, "Availability": true, "ReleaseDate": "2021-04-18" },
+  { "ProductID": "P-1011", "Name": "External SSD 1TB", "Category": "Storage", "Supplier": "Samsung", "Price": "109.90", "CurrencyCode": "EUR", "StockQuantity": 150, "Availability": true, "ReleaseDate": "2022-10-05" },
+  { "ProductID": "P-1012", "Name": "External HDD 4TB", "Category": "Storage", "Supplier": "Seagate", "Price": "119.00", "CurrencyCode": "EUR", "StockQuantity": 90, "Availability": false, "ReleaseDate": "2020-08-22" },
+  { "ProductID": "P-1013", "Name": "27-inch Curved Monitor", "Category": "Displays", "Supplier": "Samsung", "Price": "279.00", "CurrencyCode": "EUR", "StockQuantity": 40, "Availability": true, "ReleaseDate": "2023-03-11" },
+  { "ProductID": "P-1014", "Name": "Ergonomic Office Chair", "Category": "Furniture", "Supplier": "Herman Miller", "Price": "899.00", "CurrencyCode": "EUR", "StockQuantity": 12, "Availability": true, "ReleaseDate": "2019-01-30" },
+  { "ProductID": "P-1015", "Name": "Standing Desk", "Category": "Furniture", "Supplier": "IKEA", "Price": "349.00", "CurrencyCode": "EUR", "StockQuantity": 25, "Availability": true, "ReleaseDate": "2020-11-16" },
+  { "ProductID": "P-1016", "Name": "Color Laser Printer", "Category": "Peripherals", "Supplier": "HP", "Price": "429.00", "CurrencyCode": "EUR", "StockQuantity": 15, "Availability": false, "ReleaseDate": "2021-12-01" },
+  { "ProductID": "P-1017", "Name": "Wireless Presenter", "Category": "Accessories", "Supplier": "Logitech", "Price": "39.00", "CurrencyCode": "EUR", "StockQuantity": 175, "Availability": true, "ReleaseDate": "2022-05-27" },
+  { "ProductID": "P-1018", "Name": "Portable Projector", "Category": "Displays", "Supplier": "Epson", "Price": "549.00", "CurrencyCode": "EUR", "StockQuantity": 8, "Availability": true, "ReleaseDate": "2023-06-19" },
+  { "ProductID": "P-1019", "Name": "USB Hub 7-Port", "Category": "Accessories", "Supplier": "Anker", "Price": "29.90", "CurrencyCode": "EUR", "StockQuantity": 400, "Availability": true, "ReleaseDate": "2021-02-08" },
+  { "ProductID": "P-1020", "Name": "Server Rack UPS", "Category": "Infrastructure", "Supplier": "APC", "Price": "759.00", "CurrencyCode": "EUR", "StockQuantity": 6, "Availability": true, "ReleaseDate": "2020-09-14" }
+]
