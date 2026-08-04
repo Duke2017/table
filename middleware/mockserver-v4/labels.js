@@ -5,17 +5,7 @@
 // does not need an entry here - only languages that should differ are listed.
 module.exports = {
 	ru: {
-		properties: {
-			ProductID: "Артикул",
-			Name: "Наименование",
-			Category: "Категория",
-			Supplier: "Поставщик",
-			Price: "Цена",
-			CurrencyCode: "Валюта",
-			StockQuantity: "Кол-во на складе",
-			Availability: "В наличии",
-			ReleaseDate: "Дата выпуска"
-		},
+		properties: {},
 		headerInfo: {
 			typeName: "Товар",
 			typeNamePlural: "Товары"

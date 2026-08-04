@@ -1,15 +1,18 @@
 sap.ui.define([
 	"sap/ui/mdc/odata/v4/TableDelegate",
 	"sap/ui/mdc/table/Column",
-	"sap/m/Text"
-], function (V4TableDelegate, MDCColumn, Text) {
+	"sap/m/Text",
+	"sap/m/Switch"
+], function (V4TableDelegate, MDCColumn, Text, Switch) {
 	"use strict";
 
-	// Custom delegate: reads UI.LineItem (columns) from the OData V4 metadata annotations
-	// instead of relying on Fiori Elements' internal (private) annotation delegates.
+	// Custom delegate: Product exposes only generic, anonymized slots (Attr1..9, Param1..9).
+	// Which slots are active, their business names, and - for parameters - their control
+	// type come from the FieldConfigs entity set instead of $metadata annotations, since
+	// that's regular data and can change at runtime without redeploying $metadata.
 	const Delegate = Object.assign({}, V4TableDelegate);
 
-	const mColumnLabels = new window.WeakMap();
+	const mFieldConfigs = new window.WeakMap();
 
 	Delegate.updateBindingInfo = function (oTable, oBindingInfo) {
 		V4TableDelegate.updateBindingInfo.apply(this, arguments);
@@ -17,40 +20,29 @@ sap.ui.define([
 	};
 
 	Delegate.fetchProperties = function (oTable) {
-		const oMetaModel = oTable.getModel().getMetaModel();
-		const sEntityPath = oTable.getPayload().collectionPath;
+		const oModel = oTable.getModel();
 
-		// Note the slash before "@": LineItem is annotated on the *entity type*, and a
-		// slash after a collection path resolves annotations against its row type rather
-		// than the entity set itself (see ODataMetaModel's path-syntax documentation).
-		return oMetaModel.requestObject(sEntityPath + "/@com.sap.vocabularies.UI.v1.LineItem").then(function (aLineItems) {
-			const aFieldPaths = (aLineItems || [])
-				.map(function (oDataField) {
-					return oDataField.Value && oDataField.Value.$Path;
-				})
-				.filter(Boolean);
-
-			return Promise.all(aFieldPaths.map(function (sPath) {
-				return Promise.all([
-					oMetaModel.requestObject(sEntityPath + "/" + sPath),
-					oMetaModel.requestObject(sEntityPath + "/" + sPath + "@com.sap.vocabularies.Common.v1.Label")
-				]).then(function (aResults) {
-					return {
-						name: sPath,
-						path: sPath,
-						label: aResults[1] || sPath,
-						dataType: aResults[0].$Type,
-						sortable: true,
-						filterable: true
-					};
-				});
-			}));
-		}).then(function (aPropertyInfos) {
-			const oLabels = {};
-			aPropertyInfos.forEach(function (oInfo) {
-				oLabels[oInfo.name] = oInfo.label;
+		return fetchFieldConfigs(oModel).then(function (aFieldConfigs) {
+			const aVisible = aFieldConfigs.filter(function (oConfig) {
+				return oConfig.Visible;
 			});
-			mColumnLabels.set(oTable, oLabels);
+
+			const oConfigByName = {};
+			aVisible.forEach(function (oConfig) {
+				oConfigByName[oConfig.Key] = oConfig;
+			});
+			mFieldConfigs.set(oTable, oConfigByName);
+
+			const aPropertyInfos = aVisible.map(function (oConfig) {
+				return {
+					name: oConfig.Key,
+					path: oConfig.Key,
+					label: oConfig.Label || oConfig.Key,
+					dataType: "Edm.String",
+					sortable: true,
+					filterable: true
+				};
+			});
 
 			createInitialColumns(oTable, aPropertyInfos);
 
@@ -58,27 +50,53 @@ sap.ui.define([
 		});
 	};
 
+	function fetchFieldConfigs(oModel) {
+		const oListBinding = oModel.bindList("/FieldConfigs");
+		return oListBinding.requestContexts(0, 100).then(function (aContexts) {
+			return aContexts.map(function (oContext) {
+				return oContext.getObject();
+			});
+		});
+	}
+
 	function createInitialColumns(oTable, aPropertyInfos) {
 		if (oTable.getColumns().length > 0) {
 			return;
 		}
+		const oConfigByName = mFieldConfigs.get(oTable) || {};
 		aPropertyInfos.forEach(function (oPropertyInfo) {
-			oTable.addColumn(createColumn(oPropertyInfo.name, oPropertyInfo.label));
+			oTable.addColumn(createColumn(oPropertyInfo.name, oPropertyInfo.label, oConfigByName[oPropertyInfo.name]));
 		});
 	}
 
-	function createColumn(sPropertyName, sLabel) {
+	function createColumn(sPropertyName, sLabel, oConfig) {
 		return new MDCColumn({
 			propertyKey: sPropertyName,
 			header: sLabel,
-			template: new Text({ text: "{" + sPropertyName + "}" })
+			template: createTemplate(sPropertyName, oConfig)
 		});
+	}
+
+	// Attributes always render as plain text. Parameters render according to their
+	// configured control type - only "Switch" gets a distinct template for now; "Input"
+	// and "Select" fall back to text (their value-list/formatting isn't wired up yet).
+	function createTemplate(sPropertyName, oConfig) {
+		if (oConfig && oConfig.Kind === "Parameter" && oConfig.Type === "Switch") {
+			return new Switch({
+				enabled: true,
+				
+				state: "{" + sPropertyName + "}"
+			});
+		}
+		return new Text({ text: "{" + sPropertyName + "}" });
 	}
 
 	// Used by the table's column personalization (Add Column) dialog
 	Delegate.addItem = function (oTable, sPropertyName) {
-		const oLabels = mColumnLabels.get(oTable) || {};
-		return Promise.resolve(createColumn(sPropertyName, oLabels[sPropertyName] || sPropertyName));
+		const oConfigByName = mFieldConfigs.get(oTable) || {};
+		const oConfig = oConfigByName[sPropertyName];
+		const sLabel = (oConfig && oConfig.Label) || sPropertyName;
+		return Promise.resolve(createColumn(sPropertyName, sLabel, oConfig));
 	};
 
 	return Delegate;

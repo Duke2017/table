@@ -6,6 +6,7 @@ const LABELS_BY_LANGUAGE = require("./labels");
 
 const METADATA_PATH = path.join(__dirname, "..", "..", "webapp", "localService", "metadata.xml");
 const MOCKDATA_PATH = path.join(__dirname, "..", "..", "webapp", "localService", "mockdata", "Products.json");
+const FIELD_CONFIG_PATH = path.join(__dirname, "..", "..", "webapp", "localService", "mockdata", "FieldConfigs.json");
 
 // Mimics how a real OData V4 backend (e.g. SAP Gateway) localizes $metadata: the client
 // (UI5) automatically sends "sap-language" based on the user's language, and the server
@@ -190,6 +191,22 @@ function handleODataRequest(sMethod, sUrl) {
 				{ "name": "Products", "kind": "EntitySet", "url": "Products" }
 			]
 		});
+	}
+
+	// Plain OData collection (not metadata): tells the client which of Product's generic
+	// Attr1..9 / Param1..9 slots are currently in use, their business labels, and - for
+	// parameters - their control type. Backed by a config file so it can be changed
+	// without touching $metadata or the frontend.
+	if (sPath === "/FieldConfigs") {
+		const aFieldConfigs = JSON.parse(fs.readFileSync(FIELD_CONFIG_PATH, "utf-8"));
+		const oBody = {
+			"@odata.context": "$metadata#FieldConfigs",
+			"value": aFieldConfigs
+		};
+		if (oQuery.$count === "true") {
+			oBody["@odata.count"] = aFieldConfigs.length;
+		}
+		return jsonResponse(200, oBody);
 	}
 
 	const aProducts = loadProducts();

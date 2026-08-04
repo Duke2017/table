@@ -16,28 +16,35 @@ sap.ui.define([
 	};
 
 	Delegate.fetchProperties = function (oFilterBar) {
-		const oMetaModel = oFilterBar.getModel().getMetaModel();
+		const oModel = oFilterBar.getModel();
+		const oMetaModel = oModel.getMetaModel();
 		const sEntityPath = oFilterBar.getPayload().collectionPath;
 
 		// Note the slash before "@": SelectionFields is annotated on the *entity type*, and
 		// a slash after a collection path resolves annotations against its row type rather
 		// than the entity set itself (see ODataMetaModel's path-syntax documentation).
-		return oMetaModel.requestObject(sEntityPath + "/@com.sap.vocabularies.UI.v1.SelectionFields").then(function (aSelectionFields) {
+		return Promise.all([
+			oMetaModel.requestObject(sEntityPath + "/@com.sap.vocabularies.UI.v1.SelectionFields"),
+			fetchFieldLabels(oModel)
+		]).then(function (aResults) {
+			const aSelectionFields = aResults[0];
+			const oLabelsByKey = aResults[1];
+
 			const aFieldPaths = (aSelectionFields || []).map(function (vItem) {
 				// PropertyPath collection entries may be plain strings or {$PropertyPath: "..."}
 				return typeof vItem === "string" ? vItem : vItem.$PropertyPath;
 			}).filter(Boolean);
 
 			return Promise.all(aFieldPaths.map(function (sPath) {
-				return Promise.all([
-					oMetaModel.requestObject(sEntityPath + "/" + sPath),
-					oMetaModel.requestObject(sEntityPath + "/" + sPath + "@com.sap.vocabularies.Common.v1.Label")
-				]).then(function (aResults) {
-					const sEdmType = aResults[0].$Type;
+				return oMetaModel.requestObject(sEntityPath + "/" + sPath).then(function (oPropertyMeta) {
+					const sEdmType = oPropertyMeta.$Type;
 					return {
 						name: sPath,
 						path: sPath,
-						label: aResults[1] || sPath,
+						// Business name comes from the FieldConfigs entity set - the same
+						// source the table uses - instead of a static Common.Label
+						// annotation, so both stay in sync when the config changes.
+						label: oLabelsByKey[sPath] || sPath,
 						// FilterField#dataType expects an actual type class name (e.g.
 						// "sap.ui.model.odata.type.String"), not the raw EDM alias.
 						dataType: ODataV4TypeMap.getDataTypeClassName(sEdmType),
@@ -57,6 +64,18 @@ sap.ui.define([
 			return aPropertyInfos;
 		});
 	};
+
+	function fetchFieldLabels(oModel) {
+		const oListBinding = oModel.bindList("/FieldConfigs");
+		return oListBinding.requestContexts(0, 100).then(function (aContexts) {
+			const oLabelsByKey = {};
+			aContexts.forEach(function (oContext) {
+				const oConfig = oContext.getObject();
+				oLabelsByKey[oConfig.Key] = oConfig.Label;
+			});
+			return oLabelsByKey;
+		});
+	}
 
 	function createInitialFilterFields(oFilterBar, aPropertyInfos) {
 		if (oFilterBar.getFilterItems().length > 0) {

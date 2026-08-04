@@ -17,26 +17,60 @@
   <edmx:DataServices>
     <Schema Namespace="com.poc.product" xmlns="http://docs.oasis-open.org/odata/ns/edm">
 
+      <!-- Generic, anonymized data record: the entity type itself can't change at runtime
+           (OData $metadata is fetched once and cached by the client), so instead of one
+           property per business field, we expose a fixed pool of untyped slots. Which
+           slots are actually in use, what they're called, and (for parameters) how they
+           should be edited is decided at runtime by the FieldConfig entity set below -
+           that's regular *data*, so it's free to change without touching $metadata. -->
       <EntityType Name="Product">
         <Key>
           <PropertyRef Name="ProductID"/>
         </Key>
         <Property Name="ProductID" Type="Edm.String" Nullable="false" MaxLength="10"/>
-        <Property Name="Name" Type="Edm.String" MaxLength="100"/>
-        <Property Name="Category" Type="Edm.String" MaxLength="40"/>
-        <Property Name="Supplier" Type="Edm.String" MaxLength="80"/>
-        <Property Name="Price" Type="Edm.Decimal" Precision="10" Scale="2"/>
-        <Property Name="CurrencyCode" Type="Edm.String" MaxLength="3"/>
-        <Property Name="StockQuantity" Type="Edm.Int32"/>
-        <Property Name="Availability" Type="Edm.Boolean"/>
-        <Property Name="ReleaseDate" Type="Edm.Date"/>
+        <Property Name="Attr1" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Attr2" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Attr3" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Attr4" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Attr5" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Attr6" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Attr7" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Attr8" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Attr9" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Param1" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Param2" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Param3" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Param4" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Param5" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Param6" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Param7" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Param8" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Param9" Type="Edm.String" MaxLength="100"/>
+      </EntityType>
+
+      <!-- One row per generic slot (up to 9 Attr + 9 Param). Visible tells the client
+           whether that slot is currently in use; Label is its business name (only
+           meaningful when Visible); Type - only for Kind="Parameter" - identifies which
+           of the three control kinds (Switch/Input/Select) the slot's value should be
+           edited with. This is plain data, read like any other OData collection. -->
+      <EntityType Name="FieldConfig">
+        <Key>
+          <PropertyRef Name="Key"/>
+        </Key>
+        <Property Name="Key" Type="Edm.String" Nullable="false" MaxLength="10"/>
+        <Property Name="Kind" Type="Edm.String" MaxLength="20"/>
+        <Property Name="Visible" Type="Edm.Boolean"/>
+        <Property Name="Label" Type="Edm.String" MaxLength="100"/>
+        <Property Name="Type" Type="Edm.String" MaxLength="20"/>
       </EntityType>
 
       <EntityContainer Name="Container">
         <EntitySet Name="Products" EntityType="com.poc.product.Product"/>
+        <EntitySet Name="FieldConfigs" EntityType="com.poc.product.FieldConfig"/>
       </EntityContainer>
 
-      <!-- ==== Annotations driving the table: columns, filters, labels ==== -->
+      <!-- ==== Annotations: FilterBar only. Table columns no longer come from annotations -
+           they're driven entirely by the FieldConfigs entity set (see ProductsTableDelegate). ==== -->
 
       <Annotations Target="com.poc.product.Product">
 
@@ -46,83 +80,22 @@
             <PropertyValue Property="TypeNamePlural" String="Products"/>
             <PropertyValue Property="Title">
               <Record Type="UI.DataField">
-                <PropertyValue Property="Value" Path="Name"/>
+                <PropertyValue Property="Value" Path="Attr1"/>
               </Record>
             </PropertyValue>
           </Record>
         </Annotation>
 
-        <!-- Drives the FilterBar's filter fields -->
+        <!-- Drives the FilterBar's filter fields (unchanged / out of scope for the
+             FieldConfig-driven redesign - still annotation-based, just repointed at the
+             new generic property names). -->
         <Annotation Term="UI.SelectionFields">
           <Collection>
-            <PropertyPath>Category</PropertyPath>
-            <PropertyPath>Supplier</PropertyPath>
-            <PropertyPath>Availability</PropertyPath>
+            <PropertyPath>Attr1</PropertyPath>
+            <PropertyPath>Attr2</PropertyPath>
           </Collection>
         </Annotation>
 
-        <!-- Drives the Table's columns (order + which fields are shown) -->
-        <Annotation Term="UI.LineItem">
-          <Collection>
-            <Record Type="UI.DataField">
-              <PropertyValue Property="Value" Path="ProductID"/>
-              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
-            </Record>
-            <Record Type="UI.DataField">
-              <PropertyValue Property="Value" Path="Name"/>
-              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
-            </Record>
-            <Record Type="UI.DataField">
-              <PropertyValue Property="Value" Path="Category"/>
-            </Record>
-            <Record Type="UI.DataField">
-              <PropertyValue Property="Value" Path="Supplier"/>
-            </Record>
-            <Record Type="UI.DataField">
-              <PropertyValue Property="Value" Path="Price"/>
-              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
-            </Record>
-            <Record Type="UI.DataField">
-              <PropertyValue Property="Value" Path="StockQuantity"/>
-            </Record>
-            <Record Type="UI.DataField">
-              <PropertyValue Property="Value" Path="Availability"/>
-            </Record>
-            <Record Type="UI.DataField">
-              <PropertyValue Property="Value" Path="ReleaseDate"/>
-            </Record>
-          </Collection>
-        </Annotation>
-
-      </Annotations>
-
-      <Annotations Target="com.poc.product.Product/ProductID">
-        <Annotation Term="Common.Label" String="Product ID"/>
-      </Annotations>
-      <Annotations Target="com.poc.product.Product/Name">
-        <Annotation Term="Common.Label" String="Product Name"/>
-      </Annotations>
-      <Annotations Target="com.poc.product.Product/Category">
-        <Annotation Term="Common.Label" String="Category"/>
-      </Annotations>
-      <Annotations Target="com.poc.product.Product/Supplier">
-        <Annotation Term="Common.Label" String="Supplier"/>
-      </Annotations>
-      <Annotations Target="com.poc.product.Product/Price">
-        <Annotation Term="Common.Label" String="Price"/>
-        <Annotation Term="Measures.ISOCurrency" Path="CurrencyCode"/>
-      </Annotations>
-      <Annotations Target="com.poc.product.Product/CurrencyCode">
-        <Annotation Term="Common.Label" String="Currency"/>
-      </Annotations>
-      <Annotations Target="com.poc.product.Product/StockQuantity">
-        <Annotation Term="Common.Label" String="Stock Qty"/>
-      </Annotations>
-      <Annotations Target="com.poc.product.Product/Availability">
-        <Annotation Term="Common.Label" String="Available"/>
-      </Annotations>
-      <Annotations Target="com.poc.product.Product/ReleaseDate">
-        <Annotation Term="Common.Label" String="Release Date"/>
       </Annotations>
 
     </Schema>

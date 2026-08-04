@@ -1,0 +1,20 @@
+[
+  { "Key": "Attr1", "Kind": "Attribute", "Visible": true, "Label": "Наименование", "Type": null },
+  { "Key": "Attr2", "Kind": "Attribute", "Visible": true, "Label": "Категория", "Type": null },
+  { "Key": "Attr3", "Kind": "Attribute", "Visible": false, "Label": null, "Type": null },
+  { "Key": "Attr4", "Kind": "Attribute", "Visible": true, "Label": "Цена", "Type": null },
+  { "Key": "Attr5", "Kind": "Attribute", "Visible": false, "Label": null, "Type": null },
+  { "Key": "Attr6", "Kind": "Attribute", "Visible": false, "Label": null, "Type": null },
+  { "Key": "Attr7", "Kind": "Attribute", "Visible": false, "Label": null, "Type": null },
+  { "Key": "Attr8", "Kind": "Attribute", "Visible": false, "Label": null, "Type": null },
+  { "Key": "Attr9", "Kind": "Attribute", "Visible": false, "Label": null, "Type": null },
+  { "Key": "Param1", "Kind": "Parameter", "Visible": true, "Label": "В наличии", "Type": "Switch" },
+  { "Key": "Param2", "Kind": "Parameter", "Visible": false, "Label": null, "Type": null },
+  { "Key": "Param3", "Kind": "Parameter", "Visible": true, "Label": "Категория (список)", "Type": "Select" },
+  { "Key": "Param4", "Kind": "Parameter", "Visible": false, "Label": null, "Type": null },
+  { "Key": "Param5", "Kind": "Parameter", "Visible": false, "Label": null, "Type": null },
+  { "Key": "Param6", "Kind": "Parameter", "Visible": false, "Label": null, "Type": null },
+  { "Key": "Param7", "Kind": "Parameter", "Visible": false, "Label": null, "Type": null },
+  { "Key": "Param8", "Kind": "Parameter", "Visible": false, "Label": null, "Type": null },
+  { "Key": "Param9", "Kind": "Parameter", "Visible": false, "Label": null, "Type": null }
+]
