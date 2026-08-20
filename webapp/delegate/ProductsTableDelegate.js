@@ -2,8 +2,9 @@ sap.ui.define([
 	"sap/ui/mdc/odata/v4/TableDelegate",
 	"sap/ui/mdc/table/Column",
 	"sap/m/Text",
-	"sap/m/Switch"
-], function (V4TableDelegate, MDCColumn, Text, Switch) {
+	"sap/m/Switch",
+	"sap/m/Input"
+], function (V4TableDelegate, MDCColumn, Text, Switch, Input) {
 	"use strict";
 
 	// Custom delegate: Product exposes only generic, anonymized slots (Attr1..9, Param1..9).
@@ -14,9 +15,24 @@ sap.ui.define([
 
 	const mFieldConfigs = new window.WeakMap();
 
+	// "Effort" is a UI-only calculated column: it has no slot in the Product entity and no
+	// row in FieldConfigs, so it's hardcoded here instead of being data-driven like the rest
+	// of the table. It shows the Price parameter (Attr4) times two, recalculated live via
+	// expression binding whenever Price is edited - no change handler required.
+	const EFFORT_PROPERTY_NAME = "Effort";
+	const PRICE_PROPERTY_NAME = "Attr4";
+
 	Delegate.updateBindingInfo = function (oTable, oBindingInfo) {
 		V4TableDelegate.updateBindingInfo.apply(this, arguments);
 		oBindingInfo.path = oTable.getPayload().collectionPath;
+
+		// Effort isn't a real Product property - make sure it can never end up in $select
+		// even if the base delegate's property helper tries to select every known column.
+		if (oBindingInfo.parameters && Array.isArray(oBindingInfo.parameters.$select)) {
+			oBindingInfo.parameters.$select = oBindingInfo.parameters.$select.filter(function (sName) {
+				return sName !== EFFORT_PROPERTY_NAME;
+			});
+		}
 	};
 
 	Delegate.fetchProperties = function (oTable) {
@@ -44,6 +60,16 @@ sap.ui.define([
 				};
 			});
 
+			// Effort has no backing property on the Product entity, so it's appended without
+			// a "path" - it must never be picked up in $select, and it isn't sortable/filterable.
+			aPropertyInfos.push({
+				name: EFFORT_PROPERTY_NAME,
+				label: "Effort",
+				dataType: "Edm.String",
+				sortable: false,
+				filterable: false
+			});
+
 			createInitialColumns(oTable, aPropertyInfos);
 
 			return aPropertyInfos;
@@ -65,6 +91,10 @@ sap.ui.define([
 		}
 		const oConfigByName = mFieldConfigs.get(oTable) || {};
 		aPropertyInfos.forEach(function (oPropertyInfo) {
+			if (oPropertyInfo.name === EFFORT_PROPERTY_NAME) {
+				oTable.addColumn(createEffortColumn());
+				return;
+			}
 			oTable.addColumn(createColumn(oPropertyInfo.name, oPropertyInfo.label, oConfigByName[oPropertyInfo.name]));
 		});
 	}
@@ -77,15 +107,29 @@ sap.ui.define([
 		});
 	}
 
+	function createEffortColumn() {
+		return new MDCColumn({
+			propertyKey: EFFORT_PROPERTY_NAME,
+			header: "Effort",
+			template: new Text({
+				text: "{= (parseFloat(${" + PRICE_PROPERTY_NAME + "}) || 0) * 2 }"
+			})
+		});
+	}
+
 	// Attributes always render as plain text. Parameters render according to their
-	// configured control type - only "Switch" gets a distinct template for now; "Input"
-	// and "Select" fall back to text (their value-list/formatting isn't wired up yet).
+	// configured control type - "Switch" and "Input" have distinct templates; "Select"
+	// falls back to text (its value-list isn't wired up yet).
 	function createTemplate(sPropertyName, oConfig) {
 		if (oConfig && oConfig.Kind === "Parameter" && oConfig.Type === "Switch") {
 			return new Switch({
 				enabled: true,
-				
 				state: "{" + sPropertyName + "}"
+			});
+		}
+		if (oConfig && oConfig.Kind === "Parameter" && oConfig.Type === "Input") {
+			return new Input({
+				value: "{" + sPropertyName + "}"
 			});
 		}
 		return new Text({ text: "{" + sPropertyName + "}" });
@@ -93,6 +137,9 @@ sap.ui.define([
 
 	// Used by the table's column personalization (Add Column) dialog
 	Delegate.addItem = function (oTable, sPropertyName) {
+		if (sPropertyName === EFFORT_PROPERTY_NAME) {
+			return Promise.resolve(createEffortColumn());
+		}
 		const oConfigByName = mFieldConfigs.get(oTable) || {};
 		const oConfig = oConfigByName[sPropertyName];
 		const sLabel = (oConfig && oConfig.Label) || sPropertyName;

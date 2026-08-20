@@ -153,14 +153,22 @@ function jsonResponse(statusCode, oBody) {
 	};
 }
 
+// In-memory only: edits made through the UI (e.g. the editable Price parameter) are kept
+// for the lifetime of the mock server process and never written back to the JSON fixture
+// on disk, so the tracked mock data stays clean across restarts.
+let aProductsCache = null;
+
 function loadProducts() {
-	return JSON.parse(fs.readFileSync(MOCKDATA_PATH, "utf-8"));
+	if (!aProductsCache) {
+		aProductsCache = JSON.parse(fs.readFileSync(MOCKDATA_PATH, "utf-8"));
+	}
+	return aProductsCache;
 }
 
 // Handles a single logical OData request (method + path+query, no host/mount prefix)
 // and returns { status, headers, body }. Used both for direct requests and for each
 // individual sub-request unpacked from a $batch multipart payload.
-function handleODataRequest(sMethod, sUrl) {
+function handleODataRequest(sMethod, sUrl, oBody) {
 	// Batch sub-request URLs are relative to the service root without a leading slash
 	// (e.g. "Products?$top=2"), unlike top-level request URLs.
 	if (sUrl.charAt(0) !== "/") {
@@ -172,6 +180,21 @@ function handleODataRequest(sMethod, sUrl) {
 
 	if (sMethod === "HEAD" && (sPath === "/" || sPath === "")) {
 		return { status: 200, headers: { "Content-Type": "application/json;charset=utf-8", "OData-Version": "4.0" }, body: "" };
+	}
+
+	// Supports in-place edits of editable parameter columns (e.g. Price/Attr4) so the UI5
+	// V4 model's two-way bindings don't fail their batch PATCH and roll back the value.
+	if (sMethod === "PATCH") {
+		const oPatchKeyMatch = /^\/Products\('([^']+)'\)$/.exec(sPath);
+		if (!oPatchKeyMatch) {
+			return { status: 404, headers: {}, body: "" };
+		}
+		const oEntity = loadProducts().find((o) => o.ProductID === oPatchKeyMatch[1]);
+		if (!oEntity) {
+			return jsonResponse(404, { error: { code: null, message: "Not found" } });
+		}
+		Object.assign(oEntity, oBody || {});
+		return { status: 204, headers: { "OData-Version": "4.0" }, body: "" };
 	}
 
 	if (sMethod !== "GET") {
@@ -270,10 +293,28 @@ function parseBatchRequest(sBody, sBoundary) {
 	return aParts.map((sPart) => {
 		const oRequestLineMatch = /^(GET|POST|PUT|PATCH|DELETE)\s+(\S+)\s+HTTP\/1\.1/im.exec(sPart);
 		const oContentIdMatch = /^Content-ID:\s*(\S+)/im.exec(sPart);
+
+		// The sub-request's own headers/body follow its request line, separated from it
+		// (and from each other) by a blank line - same shape as a top-level HTTP message.
+		let oJsonBody = null;
+		if (oRequestLineMatch) {
+			const sAfterRequestLine = sPart.slice(oRequestLineMatch.index + oRequestLineMatch[0].length);
+			const oBodyMatch = /\r?\n\r?\n([\s\S]*)/.exec(sAfterRequestLine);
+			const sRawBody = oBodyMatch ? oBodyMatch[1].trim() : "";
+			if (sRawBody) {
+				try {
+					oJsonBody = JSON.parse(sRawBody);
+				} catch (e) {
+					oJsonBody = null;
+				}
+			}
+		}
+
 		return {
 			method: oRequestLineMatch ? oRequestLineMatch[1] : "GET",
 			url: oRequestLineMatch ? oRequestLineMatch[2] : "/",
-			contentId: oContentIdMatch ? oContentIdMatch[1] : null
+			contentId: oContentIdMatch ? oContentIdMatch[1] : null,
+			body: oJsonBody
 		};
 	});
 }
@@ -338,9 +379,24 @@ module.exports = function () {
 				const aSubRequests = parseBatchRequest(sBody, oBoundaryMatch[1].trim());
 				const aSubResponses = aSubRequests.map((oSubReq) => ({
 					contentId: oSubReq.contentId,
-					response: handleODataRequest(oSubReq.method, oSubReq.url)
+					response: handleODataRequest(oSubReq.method, oSubReq.url, oSubReq.body)
 				}));
 				writeResponse(res, buildBatchResponse(aSubResponses));
+			}).catch(() => {
+				writeResponse(res, { status: 500, headers: {}, body: "" });
+			});
+			return;
+		}
+
+		if (req.method === "PATCH") {
+			readRequestBody(req).then((sBody) => {
+				let oBody = null;
+				try {
+					oBody = sBody ? JSON.parse(sBody) : null;
+				} catch (e) {
+					oBody = null;
+				}
+				writeResponse(res, handleODataRequest(req.method, req.url, oBody));
 			}).catch(() => {
 				writeResponse(res, { status: 500, headers: {}, body: "" });
 			});

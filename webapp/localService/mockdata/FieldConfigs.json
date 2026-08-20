@@ -2,7 +2,7 @@
   { "Key": "Attr1", "Kind": "Attribute", "Visible": true, "Label": "Наименование", "Type": null },
   { "Key": "Attr2", "Kind": "Attribute", "Visible": true, "Label": "Категория", "Type": null },
   { "Key": "Attr3", "Kind": "Attribute", "Visible": false, "Label": null, "Type": null },
-  { "Key": "Attr4", "Kind": "Attribute", "Visible": true, "Label": "Цена", "Type": null },
+  { "Key": "Attr4", "Kind": "Parameter", "Visible": true, "Label": "Цена", "Type": "Input" },
   { "Key": "Attr5", "Kind": "Attribute", "Visible": false, "Label": null, "Type": null },
   { "Key": "Attr6", "Kind": "Attribute", "Visible": false, "Label": null, "Type": null },
   { "Key": "Attr7", "Kind": "Attribute", "Visible": false, "Label": null, "Type": null },
