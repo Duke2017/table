@@ -153,6 +153,17 @@ function jsonResponse(statusCode, oBody) {
 	};
 }
 
+// Effort is derived from Price (Attr4) and persisted on the record instead of being
+// recomputed on every read - see the Effort property and its Common.SideEffects
+// annotation on Attr4 in metadata.xml, which tells the UI5 v4 model to re-fetch Effort
+// after a PATCH of Attr4 picks up the new value computed here.
+const EFFORT_MULTIPLIER = 2;
+
+function computeEffort(oEntity) {
+	const fPrice = parseFloat(oEntity.Attr4) || 0;
+	return (fPrice * EFFORT_MULTIPLIER).toFixed(2);
+}
+
 // In-memory only: edits made through the UI (e.g. the editable Price parameter) are kept
 // for the lifetime of the mock server process and never written back to the JSON fixture
 // on disk, so the tracked mock data stays clean across restarts.
@@ -161,6 +172,9 @@ let aProductsCache = null;
 function loadProducts() {
 	if (!aProductsCache) {
 		aProductsCache = JSON.parse(fs.readFileSync(MOCKDATA_PATH, "utf-8"));
+		aProductsCache.forEach((oEntity) => {
+			oEntity.Effort = computeEffort(oEntity);
+		});
 	}
 	return aProductsCache;
 }
@@ -194,6 +208,9 @@ function handleODataRequest(sMethod, sUrl, oBody) {
 			return jsonResponse(404, { error: { code: null, message: "Not found" } });
 		}
 		Object.assign(oEntity, oBody || {});
+		if (oBody && Object.prototype.hasOwnProperty.call(oBody, "Attr4")) {
+			oEntity.Effort = computeEffort(oEntity);
+		}
 		return { status: 204, headers: { "OData-Version": "4.0" }, body: "" };
 	}
 

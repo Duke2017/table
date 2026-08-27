@@ -46,6 +46,12 @@
         <Property Name="Param7" Type="Edm.String" MaxLength="100"/>
         <Property Name="Param8" Type="Edm.String" MaxLength="100"/>
         <Property Name="Param9" Type="Edm.String" MaxLength="100"/>
+
+        <!-- Computed server-side from Price (Attr4, see mockserver-v4/index.js) and persisted
+             on the record rather than recalculated on every read. Not one of the generic
+             Attr/Param slots, so it has no row in FieldConfigs - ProductsTableDelegate adds
+             it to the column list by hand. Read-only: never sent back in PATCH bodies. -->
+        <Property Name="Effort" Type="Edm.String" MaxLength="100"/>
       </EntityType>
 
       <!-- One row per generic slot (up to 9 Attr + 9 Param). Visible tells the client
@@ -94,6 +100,24 @@
             <PropertyPath>Attr1</PropertyPath>
             <PropertyPath>Attr2</PropertyPath>
           </Collection>
+        </Annotation>
+
+        <!-- Effort is persisted but derived from Price - tells the UI5 v4 model to
+             automatically re-fetch Effort after a successful PATCH of Attr4, instead of
+             requiring a manual refresh/requestSideEffects call from the app. -->
+        <Annotation Term="Common.SideEffects" Qualifier="PriceAffectsEffort">
+          <Record Type="Common.SideEffectsType">
+            <PropertyValue Property="SourceProperties">
+              <Collection>
+                <PropertyPath>Attr4</PropertyPath>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="TargetProperties">
+              <Collection>
+                <PropertyPath>Effort</PropertyPath>
+              </Collection>
+            </PropertyValue>
+          </Record>
         </Annotation>
 
       </Annotations>

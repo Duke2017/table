@@ -15,24 +15,20 @@ sap.ui.define([
 
 	const mFieldConfigs = new window.WeakMap();
 
-	// "Effort" is a UI-only calculated column: it has no slot in the Product entity and no
-	// row in FieldConfigs, so it's hardcoded here instead of being data-driven like the rest
-	// of the table. It shows the Price parameter (Attr4) times two, recalculated live via
-	// expression binding whenever Price is edited - no change handler required.
+	// "Effort" is a real, server-computed Product property, persisted and recomputed
+	// server-side whenever Price (Attr4) is PATCHed (see mockserver-v4/index.js). $metadata
+	// declares that dependency via a Common.SideEffects annotation on Attr4, but plain
+	// sap.ui.mdc (unlike full Fiori Elements) doesn't read that annotation and request side
+	// effects automatically - so the Price input's change handler below asks for Effort
+	// explicitly via Context#requestSideEffects. Effort also isn't one of the generic
+	// Attr/Param slots, so it has no row in FieldConfigs and has to be added to the property
+	// list by hand.
 	const EFFORT_PROPERTY_NAME = "Effort";
 	const PRICE_PROPERTY_NAME = "Attr4";
 
 	Delegate.updateBindingInfo = function (oTable, oBindingInfo) {
 		V4TableDelegate.updateBindingInfo.apply(this, arguments);
 		oBindingInfo.path = oTable.getPayload().collectionPath;
-
-		// Effort isn't a real Product property - make sure it can never end up in $select
-		// even if the base delegate's property helper tries to select every known column.
-		if (oBindingInfo.parameters && Array.isArray(oBindingInfo.parameters.$select)) {
-			oBindingInfo.parameters.$select = oBindingInfo.parameters.$select.filter(function (sName) {
-				return sName !== EFFORT_PROPERTY_NAME;
-			});
-		}
 	};
 
 	Delegate.fetchProperties = function (oTable) {
@@ -60,10 +56,12 @@ sap.ui.define([
 				};
 			});
 
-			// Effort has no backing property on the Product entity, so it's appended without
-			// a "path" - it must never be picked up in $select, and it isn't sortable/filterable.
+			// Not sortable/filterable - it's a derived value, not something users reason
+			// about as a filter/sort criterion - and never removable (see Delegate.removeItem
+			// below), so it's always present in the table regardless of personalization.
 			aPropertyInfos.push({
 				name: EFFORT_PROPERTY_NAME,
+				path: EFFORT_PROPERTY_NAME,
 				label: "Effort",
 				dataType: "Edm.String",
 				sortable: false,
@@ -91,10 +89,6 @@ sap.ui.define([
 		}
 		const oConfigByName = mFieldConfigs.get(oTable) || {};
 		aPropertyInfos.forEach(function (oPropertyInfo) {
-			if (oPropertyInfo.name === EFFORT_PROPERTY_NAME) {
-				oTable.addColumn(createEffortColumn());
-				return;
-			}
 			oTable.addColumn(createColumn(oPropertyInfo.name, oPropertyInfo.label, oConfigByName[oPropertyInfo.name]));
 		});
 	}
@@ -107,19 +101,9 @@ sap.ui.define([
 		});
 	}
 
-	function createEffortColumn() {
-		return new MDCColumn({
-			propertyKey: EFFORT_PROPERTY_NAME,
-			header: "Effort",
-			template: new Text({
-				text: "{= (parseFloat(${" + PRICE_PROPERTY_NAME + "}) || 0) * 2 }"
-			})
-		});
-	}
-
-	// Attributes always render as plain text. Parameters render according to their
-	// configured control type - "Switch" and "Input" have distinct templates; "Select"
-	// falls back to text (its value-list isn't wired up yet).
+	// Attributes (and Effort, which has no FieldConfig row) always render as plain text.
+	// Parameters render according to their configured control type - "Switch" and "Input"
+	// have distinct templates; "Select" falls back to text (its value-list isn't wired up yet).
 	function createTemplate(sPropertyName, oConfig) {
 		if (oConfig && oConfig.Kind === "Parameter" && oConfig.Type === "Switch") {
 			return new Switch({
@@ -128,22 +112,47 @@ sap.ui.define([
 			});
 		}
 		if (oConfig && oConfig.Kind === "Parameter" && oConfig.Type === "Input") {
-			return new Input({
+			const oInput = new Input({
 				value: "{" + sPropertyName + "}"
 			});
+			if (sPropertyName === PRICE_PROPERTY_NAME) {
+				oInput.attachChange(onPriceChange);
+			}
+			return oInput;
 		}
 		return new Text({ text: "{" + sPropertyName + "}" });
 	}
 
+	// Price was just PATCHed (or is about to be, for $auto groups) - ask the model to
+	// re-fetch Effort once that PATCH has gone through, per the Common.SideEffects
+	// annotation on Attr4 in $metadata.
+	function onPriceChange(oEvent) {
+		const oContext = oEvent.getSource().getBindingContext();
+		if (oContext) {
+			oContext.requestSideEffects([{ $PropertyPath: EFFORT_PROPERTY_NAME }]);
+		}
+	}
+
 	// Used by the table's column personalization (Add Column) dialog
 	Delegate.addItem = function (oTable, sPropertyName) {
-		if (sPropertyName === EFFORT_PROPERTY_NAME) {
-			return Promise.resolve(createEffortColumn());
-		}
 		const oConfigByName = mFieldConfigs.get(oTable) || {};
 		const oConfig = oConfigByName[sPropertyName];
 		const sLabel = (oConfig && oConfig.Label) || sPropertyName;
 		return Promise.resolve(createColumn(sPropertyName, sLabel, oConfig));
+	};
+
+	// Effort must always be visible. AggregationBaseDelegate#removeItem's return value only
+	// controls whether the removed column instance gets destroyed afterwards - by the time
+	// it's called, the flexibility change handler has *already* taken the column out of the
+	// table's columns aggregation (see sap.ui.mdc's ItemBaseFlex#_apply) - so resolving
+	// false alone does not keep it visible. Instead, keep the (now-detached but not
+	// destroyed) column alive and add it straight back.
+	Delegate.removeItem = function (oTable, oItem) {
+		if (oItem.getPropertyKey && oItem.getPropertyKey() === EFFORT_PROPERTY_NAME) {
+			oTable.addColumn(oItem);
+			return Promise.resolve(false);
+		}
+		return V4TableDelegate.removeItem.apply(this, arguments);
 	};
 
 	return Delegate;
